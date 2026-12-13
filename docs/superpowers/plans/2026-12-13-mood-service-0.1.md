@@ -170,6 +170,24 @@ workstation validator, copied verbatim, for the compatibility test).
   any output.
 - [ ] Commit.
 
+### Task 8b: Wallpaper sources (owner decision "Beides behalten")
+
+**Files:** `src/mood/data/photos.json`, `src/mood/wallpapers.py`, `scripts/pack_photos.py`,
+`docs/photos.md`, tests `test_wallpapers.py`; store, API and CLI additions.
+
+**Interfaces:**
+- Produces: `Photos(folder: Path)`; `.manifest() -> dict`; `.available(mood) -> bool`
+  (hash checked once per file change); `.install(source: Path) -> dict` (dir or tar;
+  only manifest files with the right hash); `choose(selection, mood_id, photos) -> dict`.
+  Store: `.wallpapers() -> dict`, `.set_wallpapers(selection)`.
+
+- [ ] Tests: 40 manifest entries, one per palette mood; default is generated; an override
+  to photo without the file → generated with `reason`; with the file → photo with URL
+  and credit; a file with the wrong hash is not installed and not served; a tar with
+  other members (`../x`, links, unknown names) installs only the known photos;
+  `custom` is always generated; PUT with a bad source → 400.
+- [ ] Commit.
+
 ### Task 9: Image, adapter, CI, release, docs
 
 **Files:** `Dockerfile`, `scripts/image_smoke.sh`, `integration/opstend/{adapter.yaml,README.md}`,
