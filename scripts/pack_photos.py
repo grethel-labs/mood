@@ -29,7 +29,7 @@ def credits_text(manifest: dict[str, object]) -> str:
     lines = [
         "# Mood photos",
         "",
-        f"Each file is a derivative of a free photo on Unsplash: {manifest['derivative']}.",
+        f"Each file is a free photo from Unsplash, {manifest['derivative']}.",
         f"They are used under the [{licence['name']}]({licence['url']}), which does not ask",
         "for attribution; the photographers are named here as a courtesy.",
         "",

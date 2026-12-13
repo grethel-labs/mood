@@ -6,7 +6,7 @@
   "name": "Unsplash License",
   "url": "https://unsplash.com/license"
  },
- "derivative": "the free Unsplash photo, cropped by Unsplash's image service to 3840 x 2160 (fit=crop, crop=entropy; night: crop=top), JPEG quality 85",
+ "derivative": "cropped by Unsplash's image service to 3840 x 2160 (fit=crop, crop=entropy; night: crop=top), JPEG quality 85",
  "photos": {
   "calm": {
    "file": "calm.jpg",

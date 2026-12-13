@@ -3,6 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from fake_provider import CLIENT_ID, CLIENT_SECRET, ISSUER, Provider
@@ -97,21 +98,12 @@ def test_only_asymmetric_signatures(setup: Setup, algorithm: str) -> None:
 
 def test_a_key_the_provider_does_not_publish(setup: Setup) -> None:
     client, _, provider = setup
-    sign_in(client, provider)  # caches the published keys
+    sign_in(client, provider)  # the service keeps the published keys
     client.post("/auth/logout", headers={"origin": PUBLIC})
-    from cryptography.hazmat.primitives.asymmetric import rsa
-
+    provider.kid = "k2"  # signs with a key id it does not publish
+    published = provider.key
     provider.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    real = provider.handle
-
-    def stale_keys(request):  # type: ignore[no-untyped-def]
-        if str(request.url).endswith("/jwks/"):
-            import httpx
-
-            return httpx.Response(200, json={"keys": []})
-        return real(request)
-
-    provider.handle = stale_keys  # type: ignore[method-assign]
+    provider.published = published
     assert sign_in(client, provider).status_code == 400
 
 

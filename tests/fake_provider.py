@@ -23,6 +23,7 @@ CLIENT_SECRET = "a-client-secret-for-tests-only"
 class Provider:
     def __init__(self) -> None:
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self.published: rsa.RSAPrivateKey | None = None  # another key than the signing one
         self.kid = "k1"
         self.groups: list[str] | None = ["mood-editors", "family"]
         self.userinfo_groups: list[str] | None = None
@@ -85,8 +86,10 @@ class Provider:
                 },
             )
         if url == ISSUER + "jwks/":
-            public = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(self.key.public_key()))
-            return httpx.Response(200, json={"keys": [{**public, "kid": self.kid, "alg": "RS256"}]})
+            shown = self.published or self.key
+            public = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(shown.public_key()))
+            kid = "k1" if self.published else self.kid
+            return httpx.Response(200, json={"keys": [{**public, "kid": kid, "alg": "RS256"}]})
         if url == self.token_endpoint and request.method == "POST":
             basic = base64.b64decode(request.headers["authorization"].split()[1]).decode()
             if basic != f"{CLIENT_ID}:{CLIENT_SECRET}":

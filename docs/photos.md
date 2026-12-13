@@ -19,7 +19,7 @@ Then choose the source per mood: `PUT /v1/wallpapers` with
 
 ## Credits
 
-Each file is a derivative of a free photo on Unsplash: the free Unsplash photo, cropped by Unsplash's image service to 3840 x 2160 (fit=crop, crop=entropy; night: crop=top), JPEG quality 85.
+Each file is a free photo from Unsplash, cropped by Unsplash's image service to 3840 x 2160 (fit=crop, crop=entropy; night: crop=top), JPEG quality 85.
 They are used under the [Unsplash License](https://unsplash.com/license), which does not ask
 for attribution; the photographers are named here as a courtesy.
 

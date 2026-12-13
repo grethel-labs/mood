@@ -111,13 +111,18 @@ def _write(path: Path, data: bytes) -> None:
 
 
 def _usage(**allowed: bool) -> x509.KeyUsage:
-    flags = {
-        name: allowed.get(name, False)
-        for name in (
-            "digital_signature", "content_commitment", "key_encipherment", "data_encipherment",
-            "key_agreement", "key_cert_sign", "crl_sign", "encipher_only", "decipher_only",
-        )
-    }  # fmt: skip
+    names = [
+        "digital_signature",
+        "content_commitment",
+        "key_encipherment",
+        "data_encipherment",
+        "key_agreement",
+        "key_cert_sign",
+        "crl_sign",
+        "encipher_only",
+        "decipher_only",
+    ]
+    flags = {name: allowed.get(name, False) for name in names}
     return x509.KeyUsage(**flags)
 
 
