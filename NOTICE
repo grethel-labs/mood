@@ -1,0 +1,7 @@
+mood
+Copyright 2026 the mood authors
+
+src/mood/data/palette.json is the mood palette of the owner (system_mood_palette,
+schema 1), as kept in https://github.com/grethel-labs/workstation (guest/moods.json).
+
+src/mood/tls.py follows src/advisories/tls.py of https://github.com/grethel-labs/advisories.
