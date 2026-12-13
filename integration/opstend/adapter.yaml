@@ -1,0 +1,188 @@
+# OpsTend adapter for mood. See README.md in this directory.
+# Source: https://github.com/grethel-labs/mood (integration/opstend/adapter.yaml)
+# yaml-language-server: $schema=adapter.schema.json
+id: mood
+name: Mood
+version: "0.1.0"
+description: >-
+  One mood for the whole home: the owner's palette of 40 moods, the current mood per
+  room with a live API (server-sent events, long poll) and time-of-day schedules that
+  screens, lights and OpsTend follow.
+category: home
+homepage: https://github.com/grethel-labs/mood
+
+services:
+  - name: server
+    image: ghcr.io/grethel-labs/mood:0.1.0
+    # HTTPS only: the service makes its own authority and certificate at the first
+    # start and keeps them in the volume. 8446: OpsTend uses 8443, advisories 8444,
+    # quality-guard 8445.
+    ports:
+      - {container: 8446, exposure: lan}
+    env:
+      - {name: MOOD_TLS_AUTO, value: "true"}
+    volumes:
+      # The current moods, the schedule, the wallpaper choice, token and session
+      # hashes, the authority and the installed photos.
+      - {name: data, path: /data}
+    health: {kind: tcp, port: 8446}
+    cpus: 0.5
+    memory_mb: 256
+    user: "10001"
+    read_only: true
+
+settings:
+  - name: names
+    label: Address or name clients use
+    type: string
+    env: MOOD_TLS_NAMES
+    service: server
+    help: >-
+      Goes into the TLS certificate, for example the host's address. Several are
+      separated by commas; the first is the address the action "connection" gives.
+  - name: time_zone
+    label: Time zone of the schedule
+    type: string
+    default: Europe/Berlin
+    env: MOOD_TIME_ZONE
+    service: server
+    help: >-
+      An IANA name such as Europe/Berlin. The time-of-day moods (dawn 05:00, morning
+      07:00, daytime 10:00, evening 18:00, night 22:00) follow this clock.
+  - name: read_networks
+    label: Home networks that may read without a token
+    type: string
+    default: ""
+    env: MOOD_READ_NETWORKS
+    service: server
+    help: >-
+      CIDR ranges separated by commas, for example 192.168.1.0/24. Empty: every reader
+      needs a token. Leave it empty if the service sees every client from one address.
+  - name: opstend_token
+    label: Key of OpsTend
+    type: secret
+    required: true
+    generate: true
+    env: MOOD_OPSTEND_TOKEN
+    service: server
+    help: >-
+      A write token for OpsTend itself (its tile and its tools), kept at every start
+      under the client name "opstend". Made by OpsTend; at least 24 characters.
+  - name: public_url
+    label: Address of the page
+    type: string
+    env: MOOD_PUBLIC_URL
+    service: server
+    help: >-
+      How people open the page, for example https://192.168.1.20:8446. Needed for the
+      sign-in: the identity provider sends people back to it.
+  - name: editors_group
+    label: Group that may change the mood
+    type: string
+    default: mood-editors
+    env: MOOD_EDITORS_GROUP
+    service: server
+    help: >-
+      A group of the Directory (FreeIPA). Only people in it are signed in. Declare it
+      in the Directory's web_application_groups so the identity service sees it.
+  - name: oidc_issuer
+    label: Sign-in provider (issuer)
+    type: string
+    env: MOOD_OIDC_ISSUER
+    service: server
+    help: >-
+      The issuer that the identity service's action client-key-add printed. Empty: no
+      sign-in for people; tokens still work.
+  - name: oidc_client_id
+    label: Client id at the provider
+    type: string
+    env: MOOD_OIDC_CLIENT_ID
+    service: server
+  - name: oidc_client_secret
+    label: Client secret at the provider
+    type: secret
+    env: MOOD_OIDC_CLIENT_SECRET
+    service: server
+  - name: oidc_ca
+    label: Authority of the provider (PEM)
+    type: string
+    env: MOOD_OIDC_CA_PEM
+    service: server
+    help: >-
+      Only when the provider's certificate does not come from a public authority, for
+      example the Directory's authority. The certificate is always checked.
+
+resources: {cpus: 0.5, memory_mb: 256, storage_gb: 1}
+
+network:
+  # No internet. The identity provider (sign-in of people) is in the local network.
+  egress: none
+  lan: true
+
+tests:
+  # OpsTend's tests speak plain HTTP or open a TCP connection; the port speaks HTTPS only.
+  - name: The HTTPS port accepts connections
+    service: server
+    port: 8446
+    path: tcp
+
+actions:
+  - id: connection
+    label: Show the connection data
+    help: Address and certificate authority (PEM) of the service, as JSON.
+    service: server
+    command: [mood, connection]
+  - id: token-list
+    label: List the client tokens
+    help: Names, scopes and dates. Tokens are stored as hashes and cannot be shown.
+    service: server
+    command: [mood, token, list]
+  # Run by OpsTend with a client name appended as the last argument; "--" ends the
+  # options, so the name can never be taken as one. The token is printed on the first
+  # line, once; OpsTend keeps it in OpenBao at opstend/apps/mood/clients/<name>.
+  - id: client-key-add
+    label: Make a read token for a client
+    help: For screens and lights that follow the mood. Printed once; only its hash is kept.
+    service: server
+    command: [mood, token, add, --scope, read, --]
+  - id: writer-key-add
+    label: Make a write token for a client
+    help: For devices and automations that change the mood. Printed once; only its hash is kept.
+    service: server
+    command: [mood, token, add, --scope, write, --]
+  - id: client-key-revoke
+    label: Switch off the token of a client
+    help: Switches the token of the client named last off at once. No token is not an error.
+    service: server
+    command: [mood, token, revoke, --if-exists, --]
+  - id: sessions-revoke
+    label: Sign everybody out
+    help: Ends every session of people now, for example after someone left the group.
+    service: server
+    command: [mood, sessions, revoke]
+  - id: photos-status
+    label: Show how many mood photos are installed
+    help: The photos are installed with "mood photos install" from their archive.
+    service: server
+    command: [mood, photos, status]
+  - id: version
+    label: Show the version
+    help: Prints the version of mood in the image.
+    service: server
+    command: [mood, --version]
+
+backup_paths: []
+update: minor
+architectures: [amd64]
+notes:
+  - >-
+    The service speaks HTTPS only. Clients trust its own certificate authority, which
+    the action "Show the connection data" prints.
+  - >-
+    People change the mood after signing in with the identity service, and only if
+    they are in the group of the setting "Group that may change the mood" (default
+    mood-editors). Make the client there with its action client-key-add and the
+    redirect address <Address of the page>/auth/callback.
+  - >-
+    The mood photos (51 MB) are not in the image. Copy their archive into the data
+    volume and run "mood photos install /data/mood-photos-1.tar" in the container.

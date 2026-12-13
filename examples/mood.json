@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "service": {
+    "url": "https://mood.example.test:8446",
+    "ca_file": "/etc/mood/ca.pem"
+  },
+  "token": {"ref": "openbao:opstend/apps/mood/clients/contract#token"},
+  "openbao": {
+    "url": "https://openbao.example.test:8200",
+    "tls_ca": "/etc/openbao/ca.pem",
+    "approle": {
+      "role_id": {"ref": "env:OPENBAO_ROLE_ID"},
+      "secret_id": {"ref": "file:/run/credentials/mood/openbao-secret-id"}
+    }
+  },
+  "schedules": [
+    {"scope": "home", "at": "05:00", "mood": "dawn"},
+    {"scope": "home", "at": "07:00", "mood": "morning"},
+    {"scope": "home", "at": "10:00", "mood": "daytime"},
+    {"scope": "home", "at": "18:00", "mood": "evening"},
+    {"scope": "home", "at": "22:00", "mood": "night"}
+  ],
+  "wallpapers": {"default": "generated", "overrides": {"dawn": "photo", "night": "photo"}}
+}

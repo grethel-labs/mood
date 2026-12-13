@@ -213,3 +213,12 @@ def test_references_resolve_and_never_show_their_value(tmp_path: Path) -> None:
     with pytest.raises(contract.ContractError) as caught:
         contract.resolve("env:MISSING", None, {})
     assert "MISSING" in str(caught.value)
+
+
+def test_the_example_follows_the_schema_and_the_rules() -> None:
+    import jsonschema
+
+    example = json.loads((ROOT / "examples" / "mood.json").read_text())
+    jsonschema.validate(example, json.loads((ROOT / "config" / "schema.json").read_text()))
+    settings = contract.load(ROOT / "examples" / "mood.json")
+    assert settings.token_ref == "openbao:opstend/apps/mood/clients/contract#token"
