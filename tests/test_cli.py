@@ -57,7 +57,7 @@ def test_bad_settings_are_named(tmp_path: Path, capsys: pytest.CaptureFixture[st
 
 def test_serve_is_prepared_with_its_own_authority(tmp_path: Path) -> None:
     config, app, server = cli.prepare(
-        env(tmp_path, MOOD_TLS_AUTO="true", MOOD_TLS_NAMES="mood.home.arpa")
+        env(tmp_path, MOOD_TLS_AUTO="true", MOOD_TLS_NAMES="mood.example.test")
     )
     assert server.ssl_certfile == str(tmp_path / "tls" / "tls.crt")
     assert server.proxy_headers is False

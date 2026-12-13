@@ -20,10 +20,10 @@ def names(path: Path) -> list[str]:
 
 def test_authority_and_certificate_are_made_once(tmp_path: Path) -> None:
     files = tls.Files(tmp_path / "tls")
-    wanted = tls.names_for(["mood.home.arpa"])
+    wanted = tls.names_for(["mood.example.test"])
     assert tls.ensure(files, wanted, NOW) == ["authority", "certificate"]
     assert tls.ensure(files, wanted, NOW) == []
-    assert names(files.cert)[:2] == ["mood.home.arpa", "localhost"]
+    assert names(files.cert)[:2] == ["mood.example.test", "localhost"]
     assert files.ca_key.stat().st_mode & 0o777 == 0o600
 
 

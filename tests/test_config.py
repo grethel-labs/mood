@@ -37,7 +37,7 @@ def test_everything() -> None:
             "MOOD_SESSION_HOURS": "1.5",
             "MOOD_OIDC_CA_FILE": "/run/ca.pem",
             "MOOD_TLS_AUTO": "true",
-            "MOOD_TLS_NAMES": "mood.home.arpa, 192.0.2.10",
+            "MOOD_TLS_NAMES": "mood.example.test, 192.0.2.10",
         }
     )
     assert config.public_url == "https://mood.example.test:8446"
@@ -48,7 +48,7 @@ def test_everything() -> None:
     assert config.read_networks[0] == ipaddress.ip_network("192.168.1.0/24")
     assert config.editors_group == "family-mood"
     assert config.tls_auto is True
-    assert config.tls_names == ("mood.home.arpa", "192.0.2.10")
+    assert config.tls_names == ("mood.example.test", "192.0.2.10")
     assert config.zone.key == "Europe/Berlin"
 
 

@@ -22,7 +22,7 @@ def test_the_home_network_reads_without_a_token(tmp_path: Path) -> None:
 
 
 def test_other_networks_do_not(tmp_path: Path) -> None:
-    client, store = network_client(tmp_path, "10.1.1.1")
+    client, store = network_client(tmp_path, "198.51.100.7")
     with client:
         assert client.get("/v1/scopes/home/mood").status_code == 401
     store.close()
