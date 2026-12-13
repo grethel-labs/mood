@@ -5,8 +5,8 @@ Authorization Code flow with PKCE (S256), ``state`` bound to the browser by a co
 against the provider's published keys (asymmetric algorithms only), with issuer,
 audience, ``azp``, expiry and nonce. The token, key and userinfo endpoints must be on
 the issuer's host. Every connection verifies the provider's certificate: against
-``MOOD_OIDC_CA_FILE`` when given, else against the system's authorities. Nothing turns
-that off.
+``MOOD_OIDC_CA_FILE`` or ``MOOD_OIDC_CA_PEM`` when given, else against the system's
+authorities. Nothing turns that off.
 
 Whether a person may change the mood is decided by the group claim (``groups``, from the
 ``profile`` scope in authentik): the editors group must be in it. The group lives in the
@@ -91,6 +91,8 @@ class OidcClient:
         verify: ssl.SSLContext | bool = True
         if self.settings.ca_file is not None:
             verify = ssl.create_default_context(cafile=str(self.settings.ca_file))
+        elif self.settings.ca_pem:
+            verify = ssl.create_default_context(cadata=self.settings.ca_pem)
         return httpx.AsyncClient(
             timeout=15, verify=verify, transport=self.transport, follow_redirects=False
         )

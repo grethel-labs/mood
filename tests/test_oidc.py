@@ -164,3 +164,29 @@ def test_the_client_secret_goes_only_to_the_token_endpoint(setup: Setup) -> None
             or str(request.url) == provider.token_endpoint
             or "userinfo" in str(request.url)
         )
+
+
+def test_the_providers_certificate_is_checked_against_the_given_authority(tmp_path: Path) -> None:
+    """A real HTTPS provider address: with an authority that did not sign its
+    certificate, discovery fails; nothing switches the check off."""
+    from datetime import UTC, datetime
+
+    from helpers import running
+    from mood import tls
+    from mood.oidc import OidcClient, OidcError
+
+    served, other = tls.Files(tmp_path / "served"), tls.Files(tmp_path / "other")
+    tls.ensure(served, tls.names_for([]), datetime.now(UTC))
+    tls.ensure(other, tls.names_for([]), datetime.now(UTC))
+    app, store = make(tmp_path / "data")
+    with running(app, ssl_certfile=str(served.cert), ssl_keyfile=str(served.key)) as base:
+        issuer = base.replace("127.0.0.1", "localhost")
+        wrong = Oidc(issuer=issuer, client_id="c", client_secret="s", ca_pem=other.ca.read_text())
+        right = Oidc(issuer=issuer, client_id="c", client_secret="s", ca_pem=served.ca.read_text())
+        import asyncio
+
+        with pytest.raises(OidcError, match="cannot be reached"):
+            asyncio.run(OidcClient(wrong, PUBLIC, "mood-editors").discovery())
+        with pytest.raises(OidcError, match="answered 404"):  # trusted; just not a provider
+            asyncio.run(OidcClient(right, PUBLIC, "mood-editors").discovery())
+    store.close()

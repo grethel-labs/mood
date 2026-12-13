@@ -60,8 +60,40 @@ class Oidc:
     client_id: str
     client_secret: str = field(repr=False)
     ca_file: Path | None = None
+    ca_pem: str | None = None
     groups_claim: str = "groups"
     scopes: tuple[str, ...] = ("openid", "profile", "email")
+
+
+def _oidc(env: Mapping[str, str]) -> Oidc:
+    def get(name: str, default: str = "") -> str:
+        return env.get(name, default).strip()
+
+    missing = [
+        n
+        for n in ("MOOD_OIDC_CLIENT_ID", "MOOD_OIDC_CLIENT_SECRET", "MOOD_PUBLIC_URL")
+        if not get(n)
+    ]
+    if missing:
+        raise ConfigError("sign-in needs " + ", ".join(missing))
+    ca = get("MOOD_OIDC_CA_FILE")
+    ca_pem = env.get("MOOD_OIDC_CA_PEM", "").strip() or None
+    if ca and ca_pem:
+        raise ConfigError("MOOD_OIDC_CA_FILE or MOOD_OIDC_CA_PEM, not both")
+    if ca_pem and "-----BEGIN CERTIFICATE-----" not in ca_pem:
+        raise ConfigError("MOOD_OIDC_CA_PEM: a PEM certificate")
+    scopes = tuple(get("MOOD_OIDC_SCOPES", "openid profile email").split())
+    if "openid" not in scopes:
+        raise ConfigError("MOOD_OIDC_SCOPES: must include openid")
+    return Oidc(
+        issuer=_https_url("MOOD_OIDC_ISSUER", get("MOOD_OIDC_ISSUER")),
+        client_id=get("MOOD_OIDC_CLIENT_ID"),
+        client_secret=get("MOOD_OIDC_CLIENT_SECRET"),
+        ca_file=Path(ca) if ca else None,
+        ca_pem=ca_pem,
+        groups_claim=get("MOOD_OIDC_GROUPS_CLAIM", "groups") or "groups",
+        scopes=scopes,
+    )
 
 
 @dataclass(frozen=True)
@@ -122,27 +154,7 @@ class Config:
         public_url = get("MOOD_PUBLIC_URL")
         if public_url:
             public_url = _https_url("MOOD_PUBLIC_URL", public_url)
-        oidc = None
-        if get("MOOD_OIDC_ISSUER"):
-            missing = [
-                n
-                for n in ("MOOD_OIDC_CLIENT_ID", "MOOD_OIDC_CLIENT_SECRET", "MOOD_PUBLIC_URL")
-                if not get(n)
-            ]
-            if missing:
-                raise ConfigError("sign-in needs " + ", ".join(missing))
-            ca = get("MOOD_OIDC_CA_FILE")
-            scopes = tuple(get("MOOD_OIDC_SCOPES", "openid profile email").split())
-            if "openid" not in scopes:
-                raise ConfigError("MOOD_OIDC_SCOPES: must include openid")
-            oidc = Oidc(
-                issuer=_https_url("MOOD_OIDC_ISSUER", get("MOOD_OIDC_ISSUER")),
-                client_id=get("MOOD_OIDC_CLIENT_ID"),
-                client_secret=get("MOOD_OIDC_CLIENT_SECRET"),
-                ca_file=Path(ca) if ca else None,
-                groups_claim=get("MOOD_OIDC_GROUPS_CLAIM", "groups") or "groups",
-                scopes=scopes,
-            )
+        oidc = _oidc(env) if get("MOOD_OIDC_ISSUER") else None
         cert, key = get("MOOD_TLS_CERT_FILE"), get("MOOD_TLS_KEY_FILE")
         if bool(cert) != bool(key):
             raise ConfigError("MOOD_TLS_CERT_FILE and MOOD_TLS_KEY_FILE go together")

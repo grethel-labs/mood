@@ -74,6 +74,8 @@ def test_secrets_stay_out_of_repr() -> None:
         {**SIGN_IN, "MOOD_OIDC_SCOPES": "profile"},
         {"MOOD_TLS_CERT_FILE": "/a.pem"},
         {"MOOD_TLS_AUTO": "maybe"},
+        {**SIGN_IN, "MOOD_OIDC_CA_PEM": "not a certificate"},
+        {**SIGN_IN, "MOOD_OIDC_CA_PEM": "-----BEGIN CERTIFICATE-----", "MOOD_OIDC_CA_FILE": "/x"},
     ],
 )
 def test_bad_settings(env: dict[str, str]) -> None:
