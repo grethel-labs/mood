@@ -28,6 +28,7 @@ import httpx
 import jwt
 
 from mood.config import Oidc
+from mood.text import one_line
 
 ALGORITHMS = (
     "RS256",
@@ -268,5 +269,5 @@ class OidcClient:
     def display_name(claims: dict[str, Any]) -> str:
         for key in ("preferred_username", "name", "email", "sub"):
             if claims.get(key):
-                return str(claims[key])[:64]
+                return one_line(str(claims[key]))[:64]
         return "someone"

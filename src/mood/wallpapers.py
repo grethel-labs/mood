@@ -110,7 +110,7 @@ class Photos:
         self.folder.mkdir(parents=True, exist_ok=True)
         target = self.folder / self.manifest()["photos"][mood]["file"]
         temporary = target.with_name(f".{target.name}.{secrets.token_hex(4)}")
-        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o640)
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
             with os.fdopen(descriptor, "wb") as stream:
                 stream.write(data)

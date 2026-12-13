@@ -36,6 +36,7 @@ from mood.oidc import OidcClient, OidcError
 from mood.palette import MEDIA_TYPE, InvalidError, check_scope, load_palette
 from mood.schedule import DEFAULT_RULES, check_rules
 from mood.store import Store, StoreFullError
+from mood.text import one_line
 from mood.wallpapers import DEFAULT_SELECTION, Photos, check_selection, choose
 
 log = logging.getLogger("mood.api")
@@ -236,7 +237,7 @@ async def put_mood(request: Request, scope: str) -> Response:
         raise HTTPException(400, str(exc)) from exc
     except StoreFullError as exc:
         raise HTTPException(409, str(exc)) from exc
-    log.info("%s %s set %s to %s", who.kind, who.name, scope, doc["id"])
+    log.info("%s %s set %s to %s", who.kind, one_line(who.name), one_line(scope), doc["id"])
     await service.hub.publish()
     return _mood_response(doc)
 
@@ -250,7 +251,7 @@ async def follow_home(request: Request, scope: str) -> Response:
         doc = service.store.follow_home(scope)
     except InvalidError as exc:
         raise HTTPException(400, str(exc)) from exc
-    log.info("%s %s let %s follow home", who.kind, who.name, scope)
+    log.info("%s %s let %s follow home", who.kind, one_line(who.name), one_line(scope))
     await service.hub.publish()
     return _mood_response(doc)
 
@@ -310,7 +311,7 @@ async def put_schedules(request: Request) -> dict[str, Any]:
     except InvalidError as exc:
         raise HTTPException(400, str(exc)) from exc
     service.store.set_schedule(rules)
-    log.info("%s %s set the schedule (%d rules)", who.kind, who.name, len(rules))
+    log.info("%s %s set the schedule (%d rules)", who.kind, one_line(who.name), len(rules))
     return {"time_zone": service.config.time_zone, "rules": rules}
 
 
@@ -344,7 +345,7 @@ async def put_wallpapers(request: Request) -> dict[str, Any]:
     except InvalidError as exc:
         raise HTTPException(400, str(exc)) from exc
     service.store.set_wallpapers(selection)
-    log.info("%s %s set the wallpaper sources", who.kind, who.name)
+    log.info("%s %s set the wallpaper sources", who.kind, one_line(who.name))
     return selection
 
 
@@ -423,7 +424,7 @@ async def callback(request: Request, state: str = "", code: str = "", error: str
         )
     name = oidc.display_name(claims)
     session = service.store.add_session(str(claims["sub"]), name, config.session_hours)
-    log.info("person %s signed in", name)
+    log.info("person %s signed in", one_line(name))
     response = RedirectResponse("/", status_code=303)
     _secure_cookie(response, SESSION_COOKIE, session, "/", int(config.session_hours * 3600))
     response.delete_cookie(SIGNIN_COOKIE, path="/auth", secure=True, httponly=True)

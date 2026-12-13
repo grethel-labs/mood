@@ -182,6 +182,7 @@ def test_the_token_comes_from_openbao_at_run_time(
     FakeBao.secrets = {"/v1/opstend/data/apps/mood/clients/contract": {"token": token}}
     bao = ThreadingHTTPServer(("127.0.0.1", 0), FakeBao)
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(certs.cert, certs.key)
     bao.socket = context.wrap_socket(bao.socket, server_side=True)
     threading.Thread(target=bao.serve_forever, daemon=True).start()
