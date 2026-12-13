@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
+import yaml
 
 from helpers import make, running
 from mood import contract, tls
@@ -222,3 +223,10 @@ def test_the_example_follows_the_schema_and_the_rules() -> None:
     jsonschema.validate(example, json.loads((ROOT / "config" / "schema.json").read_text()))
     settings = contract.load(ROOT / "examples" / "mood.json")
     assert settings.token_ref == "openbao:opstend/apps/mood/clients/contract#token"
+
+
+def test_service_yaml_names_the_operations_of_bin_service() -> None:
+    declared = yaml.safe_load((ROOT / "service.yaml").read_text(encoding="utf-8"))
+    assert declared["name"] == "mood"
+    assert tuple(declared["capabilities"]["implemented"]) == contract.OPERATIONS
+    assert tuple(declared["capabilities"]["not_implemented"]) == contract.NOT_IMPLEMENTED

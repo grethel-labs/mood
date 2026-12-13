@@ -115,9 +115,10 @@ settings:
 resources: {cpus: 0.5, memory_mb: 256, storage_gb: 1}
 
 network:
-  # No internet. The identity provider (sign-in of people) is in the local network.
+  # No way out. Reading and setting the mood need none. The sign-in of people needs a
+  # way to the identity provider; that is for the person who installs it to allow.
   egress: none
-  lan: true
+  lan: false
 
 tests:
   # OpsTend's tests speak plain HTTP or open a TCP connection; the port speaks HTTPS only.
@@ -171,7 +172,7 @@ actions:
     service: server
     command: [mood, --version]
 
-backup_paths: []
+backup_paths: [/data]
 update: minor
 architectures: [amd64]
 notes:
@@ -182,7 +183,9 @@ notes:
     People change the mood after signing in with the identity service, and only if
     they are in the group of the setting "Group that may change the mood" (default
     mood-editors). Make the client there with its action client-key-add and the
-    redirect address <Address of the page>/auth/callback.
+    redirect address <Address of the page>/auth/callback. The service has no way out of
+    its network: for the sign-in, allow it to reach the identity provider. Tokens work
+    without that.
   - >-
     The mood photos (51 MB) are not in the image. Copy their archive into the data
     volume and run "mood photos install /data/mood-photos-1.tar" in the container.

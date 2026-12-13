@@ -142,7 +142,7 @@ Three kinds of callers, checked in this order:
 1. **Client token** (`Authorization: Bearer mood_…`): devices, automations, OpsTend.
    Scope `read` or `write` (write includes read). The service keeps only a SHA-256 hash
    of each token in its database. `mood token add NAME --scope write` (also the adapter
-   action `client-token-add`) prints the clear text once; OpsTend keeps it in OpenBao at
+   actions `client-key-add` and `writer-key-add`) prints the clear text once; OpsTend keeps it in OpenBao at
    `opstend/apps/mood/clients/<name>` (field `token`), and a consumer resolves that
    reference when it starts (the workstation's `openbao:` references, `bin/service`'s
    `token.ref` here). Revoked tokens stop at once; the server reads the hashes from the
@@ -212,24 +212,27 @@ service from a configuration file (JSON, `config/schema.json`):
 | Operation | What it does |
 | --- | --- |
 | `validate` | checks the file: address, authority, token reference, schedule rules against the palette; connects nowhere |
-| `plan` | reads the service and says whether `apply` would change its schedule |
-| `apply` | puts the configured schedule if it differs |
+| `plan` | reads the service and says whether `apply` would change its schedule or wallpaper sources |
+| `apply` | puts the configured schedule and wallpaper sources where they differ |
 | `status` | the service's version, time zone, scopes and their moods |
 | `health` | `/healthz` over verified TLS, the palette and the mood of `home` answer with the token |
 
 The token is a reference, resolved when the operation runs: `env:NAME`,
 `file:/absolute/path` or `openbao:MOUNT/PATH#FIELD` (KV version 2, with the
-`openbao` section: address, authority or pinned certificate, token or AppRole), so a
+`openbao` section: address, authority, token or AppRole), so a
 client token at `opstend/apps/mood/clients/<name>` is read from OpenBao only then.
 
 ## In OpsTend
 
 An application (own container, as the owner decided for services on 2026-12-06):
 `integration/opstend/adapter.yaml` with the image by digest per release, port 8446 on
-the local network, a data volume that is backed up, the secrets `opstend_token` (a
+the local network, no way out of its network (`egress: none`, `lan: false`: OpsTend
+leaves wider access to the person who installs it, and only the sign-in of people
+needs the identity provider), a data volume that is backed up, the secrets `opstend_token` (a
 write token for OpsTend itself, made by OpsTend) and `oidc_client_secret`, and the
-actions `client-token-add`, `client-token-revoke`, `connection`, `token-list`,
-`sessions-revoke` and `version`.
+actions `connection`, `token-list`, `client-key-add` (read), `writer-key-add` (write),
+`client-key-revoke`, `sessions-revoke`, `photos-status` and `version`. The key actions
+use the names of OpsTend's convention for applications it wires to a service.
 
 ## Not in this version
 

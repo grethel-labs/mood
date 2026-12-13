@@ -1,0 +1,8 @@
+schemaVersion: v0alpha1
+name: mood
+status: development
+capabilities:
+  implemented: [validate, plan, apply, status, health]
+  not_implemented: [backup, restore, upgrade, destroy]
+dependencies: [identity]
+consumers: [workstation, opstend]
