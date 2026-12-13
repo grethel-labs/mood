@@ -264,6 +264,16 @@ class Store:
         with self._write() as db:
             db.execute("INSERT OR REPLACE INTO meta VALUES ('schedule', ?)", (json.dumps(rules),))
 
+    def wallpapers(self) -> dict[str, Any] | None:
+        row = self._one("SELECT value FROM meta WHERE key = 'wallpapers'")
+        return json.loads(row[0]) if row else None
+
+    def set_wallpapers(self, selection: dict[str, Any]) -> None:
+        with self._write() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO meta VALUES ('wallpapers', ?)", (json.dumps(selection),)
+            )
+
     def fired(self) -> dict[str, str]:
         with self._lock:
             return dict(self._db.execute("SELECT scope, at FROM fired").fetchall())

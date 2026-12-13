@@ -33,9 +33,10 @@ class Clock:
 def make(tmp_path: Path, **settings: Any) -> tuple[FastAPI, Store]:
     clock = settings.pop("clock", Clock())
     transport = settings.pop("oidc_transport", None)
+    photos = settings.pop("photos", None)
     config = replace(Config(data_dir=tmp_path, public_url=PUBLIC), **settings)
     store = Store(config.database, clock=clock)
-    app = create_app(config, store, run_scheduler=False, oidc_transport=transport)
+    app = create_app(config, store, run_scheduler=False, oidc_transport=transport, photos=photos)
     return app, store
 
 

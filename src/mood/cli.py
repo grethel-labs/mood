@@ -13,6 +13,7 @@ import os
 import ssl
 import sys
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 import uvicorn
@@ -22,6 +23,7 @@ from mood import __version__, tls
 from mood.api import create_app
 from mood.config import Config, ConfigError
 from mood.store import TOKEN_SCOPES, Store, TokenError
+from mood.wallpapers import Photos
 
 log = logging.getLogger("mood")
 
@@ -136,7 +138,24 @@ def _parser() -> argparse.ArgumentParser:
         dest="action", required=True
     )
     sessions.add_parser("revoke", help="end every session now")
+    photos = commands.add_parser("photos", help="the mood photos").add_subparsers(
+        dest="action", required=True
+    )
+    install = photos.add_parser("install", help="from a folder or a tar archive, checked")
+    install.add_argument("path", type=Path)
+    photos.add_parser("status", help="how many photos are installed")
     return parser
+
+
+def _photos(args: argparse.Namespace, env: Mapping[str, str]) -> int:
+    photos = Photos(Config.from_env(env).data_dir / "photos")
+    if args.action == "status":
+        print(json.dumps(photos.status()))
+        return 0
+    if not args.path.exists():
+        raise ConfigError(f"{args.path} does not exist")
+    print(json.dumps(photos.install(args.path), indent=1))
+    return 0
 
 
 def _sessions(env: Mapping[str, str]) -> int:
@@ -162,6 +181,7 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
         "connection": lambda: _connection(env),
         "token": lambda: _token(args, env),
         "sessions": lambda: _sessions(env),
+        "photos": lambda: _photos(args, env),
     }
     if args.command not in commands:
         parser.print_help()

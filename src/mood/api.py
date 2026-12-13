@@ -18,7 +18,13 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -30,6 +36,7 @@ from mood.oidc import OidcClient, OidcError
 from mood.palette import MEDIA_TYPE, InvalidError, check_scope, load_palette
 from mood.schedule import DEFAULT_RULES, check_rules
 from mood.store import Store, StoreFullError
+from mood.wallpapers import DEFAULT_SELECTION, Photos, check_selection, choose
 
 log = logging.getLogger("mood.api")
 MAX_BODY = 8 * 1024
@@ -129,6 +136,10 @@ class Service:
     store: Store
     hub: Hub
     oidc: OidcClient | None
+    photos: Photos
+
+    def selection(self) -> dict[str, Any]:
+        return self.store.wallpapers() or DEFAULT_SELECTION
 
 
 def _service(request: Request) -> Service:
@@ -303,6 +314,64 @@ async def put_schedules(request: Request) -> dict[str, Any]:
     return {"time_zone": service.config.time_zone, "rules": rules}
 
 
+# -- wallpapers ---------------------------------------------------------------------------
+
+
+@router.get("/v1/wallpapers")
+def get_wallpapers(request: Request) -> dict[str, Any]:
+    service = _read(request)
+    photos = service.photos
+    return {
+        **service.selection(),
+        "licence": photos.manifest()["licence"],
+        "photos": {
+            mood: {
+                "installed": photos.available(mood),
+                "photographer": entry["photographer"],
+                "source": entry["source"],
+            }
+            for mood, entry in photos.manifest()["photos"].items()
+        },
+    }
+
+
+@router.put("/v1/wallpapers")
+async def put_wallpapers(request: Request) -> dict[str, Any]:
+    service = _service(request)
+    who = require(request, service.store, service.config, write=True)
+    try:
+        selection = check_selection(await _json_body(request))
+    except InvalidError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    service.store.set_wallpapers(selection)
+    log.info("%s %s set the wallpaper sources", who.kind, who.name)
+    return selection
+
+
+@router.get("/v1/scopes/{scope}/wallpaper")
+def get_wallpaper(request: Request, scope: str) -> dict[str, Any]:
+    service = _read(request)
+    _scope(scope)
+    doc = service.store.mood(scope)
+    chosen = choose(service.selection(), doc["id"], service.photos)
+    return {"scope": scope, "mood": doc["id"], "revision": doc["revision"], **chosen}
+
+
+@router.get("/v1/photos/{name}")
+def get_photo(request: Request, name: str) -> Response:
+    service = _read(request)
+    mood = name.removesuffix(".jpg")
+    entry = service.photos.entry(mood)
+    path = service.photos.path(mood)
+    if entry is None or path is None or name != entry["file"] or not service.photos.available(mood):
+        raise HTTPException(404, "no such photo here")
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        headers={"ETag": f'"{entry["sha256"]}"', "Cache-Control": "private, max-age=86400"},
+    )
+
+
 # -- sign-in of people --------------------------------------------------------------------
 
 
@@ -406,13 +475,14 @@ def create_app(
     run_scheduler: bool = True,
     clock: Callable[[], datetime] = _now,
     oidc_transport: httpx.AsyncBaseTransport | None = None,
+    photos: Photos | None = None,
 ) -> FastAPI:
     oidc = None
     if config.oidc is not None:
         oidc = OidcClient(
             config.oidc, config.public_url, config.editors_group, transport=oidc_transport
         )
-    service = Service(config, store, Hub(), oidc)
+    service = Service(config, store, Hub(), oidc, photos or Photos(config.data_dir / "photos"))
     if store.schedule() is None:
         store.set_schedule(DEFAULT_RULES)
     if config.opstend_token:
