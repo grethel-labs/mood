@@ -1,0 +1,19 @@
+:root { color-scheme: dark; --bg: #0e1517; --fg: #eff9f5; --accent: #83b9b0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); transition: background .6s; }
+header { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; padding: 1rem 1.5rem; }
+h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.5px; }
+#who { margin-left: auto; opacity: .8; }
+input { background: transparent; color: inherit; border: 1px solid var(--accent); border-radius: 6px; padding: .3rem .5rem; }
+button, a { color: inherit; background: transparent; border: 1px solid var(--accent); border-radius: 6px; padding: .3rem .7rem; cursor: pointer; text-decoration: none; }
+main { padding: 0 1.5rem 2rem; }
+#current { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+#swatches { display: flex; }
+#swatches span, .tile .colors span { display: inline-block; width: 1.6rem; height: 1.6rem; }
+#palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .6rem; }
+.tile { text-align: left; padding: .5rem; border-radius: 10px; }
+.tile .colors { display: flex; margin-bottom: .3rem; border-radius: 6px; overflow: hidden; }
+.tile .colors span { flex: 1; height: 1.4rem; width: auto; }
+.tile[aria-pressed="true"] { outline: 3px solid var(--accent); }
+.tile:disabled { cursor: default; opacity: .9; }
+#message:empty { display: none; }

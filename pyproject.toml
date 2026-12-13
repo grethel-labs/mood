@@ -1,0 +1,92 @@
+[project]
+name = "mood"
+description = "One mood for the whole home: palette, live API and schedules that lights, screens and OpsTend follow"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.13"
+dynamic = ["version"]
+dependencies = [
+    "cryptography>=44",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pyjwt[crypto]>=2.10",
+    "tzdata>=2025.2",
+    "uvicorn>=0.34",
+]
+
+[project.scripts]
+mood = "mood.cli:main"
+
+[project.urls]
+Repository = "https://github.com/grethel-labs/mood"
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.23",
+    "mypy>=1.15",
+    "pytest>=8.3",
+    "pyyaml>=6.0",
+    "ruff>=0.9",
+    "types-jsonschema>=4.23",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/mood/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mood"]
+
+[tool.uv]
+# Only releases that have been public for at least two weeks are resolved.
+# Raise this date deliberately when updating dependencies.
+exclude-newer = "2026-11-29T00:00:00Z"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests", "scripts"]
+# Plans and designs hold sketches, not code that runs. The workstation's validator is
+# kept verbatim, as the consumer has it.
+extend-exclude = ["docs/superpowers", "tests/workstation_mood.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF", "PT", "PL", "N", "A", "T20", "DTZ"]
+ignore = [
+    "PLR2004", # magic values are clearer inline
+    "PLR0913", # the application factory takes what it needs
+    "S101", # asserts are used in tests and for internal invariants
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PLC0415", "T20", "PLR0911", "PLR0915"]
+"scripts/**" = ["T20", "S"]
+"src/mood/cli.py" = ["T20"]
+"src/mood/contract.py" = ["T20"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests"]
+mypy_path = ["src", "tests"]
+explicit_package_bases = true
+exclude = ["tests/workstation_mood.py"]
+
+[[tool.mypy.overrides]]
+module = ["workstation_mood"]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "error",
+    # Starlette's test client announces another HTTP library; httpx is what this project uses.
+    "ignore:Using `httpx` with `starlette.testclient`",
+]

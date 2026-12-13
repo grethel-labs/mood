@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mood</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>mood</h1>
+  <label>Scope <input id="scope" list="scopes" value="home" maxlength="40" pattern="[a-z0-9-]{1,40}" autocomplete="off"></label>
+  <datalist id="scopes"></datalist>
+  <span id="who"></span>
+  <a id="signin" href="/auth/login" hidden>Sign in</a>
+  <button id="signout" type="button" hidden>Sign out</button>
+</header>
+<main>
+  <section id="current" aria-live="polite">
+    <div id="swatches"></div>
+    <p><strong id="name">…</strong> <span id="meta"></span></p>
+    <button id="follow" type="button" hidden>Follow home</button>
+  </section>
+  <p id="message" role="status"></p>
+  <section id="palette" aria-label="Palette"></section>
+</main>
+</body>
+</html>

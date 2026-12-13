@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# State, keys and certificates are never committed
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key
+
+# Editors
+.idea/
+.vscode/
