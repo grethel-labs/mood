@@ -24,11 +24,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from mood.palette import HOME, Invalid, check_scope, document, first_mood, normalise
+from mood.palette import HOME, InvalidError, check_scope, document, first_mood, normalise
 
 MAX_SCOPES = 200
 TOKEN_SCOPES = ("read", "write")
-TOKEN_PREFIX = "mood_"
+ISSUED_PREFIX = "mood_"
 MIN_SUPPLIED_TOKEN = 24
 _TOKEN_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}\Z")
 
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS fired (scope TEXT PRIMARY KEY, at TEXT NOT NULL) WITH
 """
 
 
-class StoreFull(Exception):
+class StoreFullError(Exception):
     """No room for another scope."""
 
 
@@ -151,7 +151,7 @@ class Store:
             if known is None:
                 count = db.execute("SELECT count(*) FROM scopes").fetchone()[0]
                 if count >= MAX_SCOPES:
-                    raise StoreFull(f"there are {MAX_SCOPES} scopes already")
+                    raise StoreFullError(f"there are {MAX_SCOPES} scopes already")
             db.execute(
                 "INSERT OR REPLACE INTO scopes VALUES (?, ?, ?, ?)",
                 (scope, json.dumps(checked), self._next(db), iso(self.clock())),
@@ -161,7 +161,7 @@ class Store:
     def follow_home(self, scope: str) -> dict[str, Any]:
         check_scope(scope)
         if scope == HOME:
-            raise Invalid("home follows nothing")
+            raise InvalidError("home follows nothing")
         with self._write() as db:
             row = db.execute("SELECT choice FROM scopes WHERE name = ?", (scope,)).fetchone()
             if row is not None and row[0] is not None:
@@ -174,8 +174,7 @@ class Store:
     def scopes(self) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT name, choice IS NULL, revision FROM scopes "
-                "ORDER BY name != 'home', name"
+                "SELECT name, choice IS NULL, revision FROM scopes ORDER BY name != 'home', name"
             ).fetchall()
         return [{"scope": n, "follows_home": bool(f), "revision": r} for n, f, r in rows]
 
@@ -191,7 +190,7 @@ class Store:
     def add_token(self, name: str, scope: str) -> str:
         """A new token; its clear text is returned once and never stored."""
         self._check_token(name, scope)
-        clear = TOKEN_PREFIX + secrets.token_urlsafe(32)
+        clear = ISSUED_PREFIX + secrets.token_urlsafe(32)
         with self._write() as db:
             if db.execute("SELECT 1 FROM tokens WHERE name = ?", (name,)).fetchone():
                 raise TokenError(f"{name} has a token already; revoke it first")

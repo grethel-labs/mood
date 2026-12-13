@@ -25,7 +25,7 @@ _ID = re.compile(r"[a-z][a-z0-9_]{0,40}\Z")
 _SCOPE = re.compile(r"[a-z0-9-]{1,40}\Z")
 
 
-class Invalid(ValueError):
+class InvalidError(ValueError):
     """A choice, scope or rule is not acceptable; the message says why, for the caller."""
 
 
@@ -38,14 +38,14 @@ def load_palette() -> dict[str, Any]:
 
 def check_scope(name: object) -> str:
     if not isinstance(name, str) or not _SCOPE.match(name):
-        raise Invalid("a scope is 1 to 40 of a-z, 0-9 and -")
+        raise InvalidError("a scope is 1 to 40 of a-z, 0-9 and -")
     return name
 
 
 def check_mood_id(value: object) -> str:
     """A palette id (not ``custom``)."""
     if not isinstance(value, str) or value not in load_palette()["moods"]:
-        raise Invalid("not a mood of the palette")
+        raise InvalidError("not a mood of the palette")
     return value
 
 
@@ -54,42 +54,42 @@ def _intensity(motion: object) -> int:
     if motion is None:
         return int(bounds["default"])
     if not isinstance(motion, dict) or set(motion) != {"intensity"}:
-        raise Invalid('motion is {"intensity": 0..100}')
+        raise InvalidError('motion is {"intensity": 0..100}')
     value = motion["intensity"]
     if (
         isinstance(value, bool)
         or not isinstance(value, int)
         or not bounds["minimum"] <= value <= bounds["maximum"]
     ):
-        raise Invalid("motion.intensity is a whole number from 0 to 100")
+        raise InvalidError("motion.intensity is a whole number from 0 to 100")
     return value
 
 
 def _colors(colors: object) -> dict[str, str]:
     if not isinstance(colors, dict) or set(colors) != set(ROLES):
-        raise Invalid("colors are exactly " + ", ".join(ROLES))
+        raise InvalidError("colors are exactly " + ", ".join(ROLES))
     if not all(isinstance(colors[r], str) and _COLOR.match(colors[r]) for r in ROLES):
-        raise Invalid("each colour is #RRGGBB")
+        raise InvalidError("each colour is #RRGGBB")
     return {r: str(colors[r]).upper() for r in ROLES}
 
 
 def normalise(choice: object) -> dict[str, Any]:
     """The checked choice, in the one form the store keeps."""
     if not isinstance(choice, dict) or not isinstance(choice.get("id"), str):
-        raise Invalid('a mood is {"id": "<palette id>"} or {"id": "custom", "colors": {...}}')
+        raise InvalidError('a mood is {"id": "<palette id>"} or {"id": "custom", "colors": {...}}')
     mood_id = choice["id"]
     if not _ID.match(mood_id):
-        raise Invalid("not a mood id")
+        raise InvalidError("not a mood id")
     if mood_id == CUSTOM:
         if not set(choice) <= {"id", "colors", "motion"}:
-            raise Invalid("a custom mood has id, colors and motion only")
+            raise InvalidError("a custom mood has id, colors and motion only")
         return {
             "id": CUSTOM,
             "colors": _colors(choice.get("colors")),
             "motion": {"intensity": _intensity(choice.get("motion"))},
         }
     if set(choice) != {"id"}:
-        raise Invalid("a palette mood is given by its id alone")
+        raise InvalidError("a palette mood is given by its id alone")
     return {"id": check_mood_id(mood_id)}
 
 
@@ -120,4 +120,5 @@ def choice_of(doc: dict[str, Any]) -> dict[str, Any]:
 
 def first_mood() -> str:
     """What a home that was never set shows: the palette's first mood."""
-    return next(iter(load_palette()["moods"]))
+    first: str = next(iter(load_palette()["moods"]))
+    return first

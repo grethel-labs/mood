@@ -13,7 +13,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from mood.palette import Invalid, check_mood_id, check_scope
+from mood.palette import InvalidError, check_mood_id, check_scope
 
 MAX_RULES = 100
 _AT = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]\Z")
@@ -29,19 +29,19 @@ DEFAULT_RULES: list[dict[str, str]] = [
 
 def check_rules(rules: object) -> list[dict[str, str]]:
     if not isinstance(rules, list) or len(rules) > MAX_RULES:
-        raise Invalid(f"rules are a list of at most {MAX_RULES}")
+        raise InvalidError(f"rules are a list of at most {MAX_RULES}")
     out: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()
     for rule in rules:
         if not isinstance(rule, dict) or set(rule) != {"scope", "at", "mood"}:
-            raise Invalid('a rule is {"scope": …, "at": "HH:MM", "mood": "<palette id>"}')
+            raise InvalidError('a rule is {"scope": …, "at": "HH:MM", "mood": "<palette id>"}')
         scope = check_scope(rule["scope"])
         at = rule["at"]
         if not isinstance(at, str) or not _AT.match(at):
-            raise Invalid("at is HH:MM, 00:00 to 23:59")
+            raise InvalidError("at is HH:MM, 00:00 to 23:59")
         mood = check_mood_id(rule["mood"])
         if (scope, at) in seen:
-            raise Invalid(f"two rules for {scope} at {at}")
+            raise InvalidError(f"two rules for {scope} at {at}")
         seen.add((scope, at))
         out.append({"scope": scope, "at": at, "mood": mood})
     return out

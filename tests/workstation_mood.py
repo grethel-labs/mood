@@ -20,7 +20,7 @@ ROLES = ('background', 'primary', 'accent', 'highlight', 'foreground')
 MOOD_FILE = '/etc/workstation/mood.json'
 
 
-class Invalid(ValueError):
+class InvalidError(ValueError):
     pass
 
 
@@ -31,29 +31,29 @@ def palette() -> dict:
 def from_palette(mood_id: str, revision: int = 1) -> dict:
     entry = palette()['moods'].get(mood_id)
     if entry is None:
-        raise Invalid(f'unknown mood {mood_id}')
+        raise InvalidError(f'unknown mood {mood_id}')
     return {'version': 1, 'id': mood_id, 'labels': entry['labels'], 'colors': dict(entry['colors']),
             'motion': dict(entry['motion']), 'revision': revision}
 
 
 def validate(doc: dict) -> dict:
     if not isinstance(doc, dict) or doc.get('version', 1) != 1:
-        raise Invalid('mood: expected a version 1 document')
+        raise InvalidError('mood: expected a version 1 document')
     if not isinstance(doc.get('id'), str) or not ID_RE.fullmatch(doc['id']):
-        raise Invalid('mood: bad id')
+        raise InvalidError('mood: bad id')
     colors = doc.get('colors')
     if not isinstance(colors, dict) or set(colors) != set(ROLES) or not all(
             isinstance(colors[r], str) and COLOR_RE.fullmatch(colors[r]) for r in ROLES):
-        raise Invalid('mood: colors must be the five roles as #RRGGBB')
+        raise InvalidError('mood: colors must be the five roles as #RRGGBB')
     intensity = (doc.get('motion') or {}).get('intensity', 30)
     if isinstance(intensity, bool) or not isinstance(intensity, int) or not 0 <= intensity <= 100:
-        raise Invalid('mood: motion.intensity must be 0..100')
+        raise InvalidError('mood: motion.intensity must be 0..100')
     labels = doc.get('labels') or {}
     if not isinstance(labels, dict) or not all(isinstance(v, str) and len(v) <= 60 and '<' not in v for v in labels.values()):
-        raise Invalid('mood: bad labels')
+        raise InvalidError('mood: bad labels')
     revision = doc.get('revision', 1)
     if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
-        raise Invalid('mood: bad revision')
+        raise InvalidError('mood: bad revision')
     return {'version': 1, 'id': doc['id'], 'labels': {k: v for k, v in labels.items() if k in ('en', 'de')},
             'colors': {r: colors[r].upper() for r in ROLES}, 'motion': {'intensity': intensity}, 'revision': revision}
 

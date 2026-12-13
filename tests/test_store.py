@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from mood.palette import Invalid
-from mood.store import Store, StoreFull, TokenError
+from mood.palette import InvalidError
+from mood.store import Store, StoreFullError, TokenError
 
 OCEAN = {"id": "ocean"}
 FOREST = {"id": "forest"}
@@ -80,14 +80,14 @@ def test_following_again_without_own_mood_changes_nothing(store: Store) -> None:
 
 
 def test_home_cannot_follow_itself(store: Store) -> None:
-    with pytest.raises(Invalid):
+    with pytest.raises(InvalidError):
         store.follow_home("home")
 
 
 def test_bad_input_changes_nothing(store: Store) -> None:
-    with pytest.raises(Invalid):
+    with pytest.raises(InvalidError):
         store.set("home", {"id": "nope"})
-    with pytest.raises(Invalid):
+    with pytest.raises(InvalidError):
         store.set("Bad", OCEAN)
     assert store.revision == 0
 
@@ -103,7 +103,7 @@ def test_state_survives_a_restart(tmp_path: Path, clock: Clock) -> None:
 def test_at_most_200_scopes(store: Store) -> None:
     for n in range(199):
         store.set(f"room-{n}", OCEAN)
-    with pytest.raises(StoreFull):
+    with pytest.raises(StoreFullError):
         store.set("one-more", OCEAN)
     store.set("room-3", FOREST)  # an existing scope still changes
     store.set("home", FOREST)
@@ -115,7 +115,9 @@ def test_tokens_are_kept_as_hashes(store: Store, tmp_path: Path) -> None:
     assert len(clear) > 40
     assert store.token_scope(clear) == ("wled-kitchen", "write")
     assert store.token_scope(clear + "x") is None
-    raw = b"".join((tmp_path / name).read_bytes() for name in ("mood.db",) if (tmp_path / name).exists())
+    raw = b"".join(
+        (tmp_path / name).read_bytes() for name in ("mood.db",) if (tmp_path / name).exists()
+    )
     with closing(sqlite3.connect(tmp_path / "mood.db")) as db:
         dump = "\n".join(db.iterdump())
     assert clear not in dump

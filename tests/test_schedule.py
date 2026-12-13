@@ -1,17 +1,17 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from mood.palette import Invalid
+from mood.palette import InvalidError
 from mood.schedule import DEFAULT_RULES, check_rules, due
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
 
-def local(*args: int) -> datetime:
-    return datetime(*args, tzinfo=BERLIN)  # type: ignore[misc]
+def local(year: int, month: int, day: int, hour: int, minute: int) -> datetime:
+    return datetime(year, month, day, hour, minute, tzinfo=BERLIN)
 
 
 def test_the_owners_time_of_day_moods() -> None:
@@ -38,7 +38,10 @@ def test_early_morning_is_still_last_night() -> None:
 
 
 def test_nothing_new_is_nothing_due() -> None:
-    assert due(DEFAULT_RULES, BERLIN, local(2026, 12, 13, 9, 59), {"home": "2026-12-13T06:00:00Z"}) == []
+    assert (
+        due(DEFAULT_RULES, BERLIN, local(2026, 12, 13, 9, 59), {"home": "2026-12-13T06:00:00Z"})
+        == []
+    )
 
 
 def test_restart_keeps_manual_change() -> None:
@@ -64,7 +67,7 @@ def test_dst_day_fires_once(day: tuple[int, int, int]) -> None:
     rules = [*DEFAULT_RULES, {"scope": "x", "at": "02:30", "mood": "zen"}]
     fired: dict[str, str] = {}
     seen: list[tuple[str, str, str]] = []
-    moment = datetime(*day, tzinfo=BERLIN).astimezone(UTC) - timedelta(hours=2)
+    moment = datetime(day[0], day[1], day[2], tzinfo=BERLIN).astimezone(UTC) - timedelta(hours=2)
     end = moment + timedelta(hours=28)
     while moment < end:
         for scope, mood, at in due(rules, BERLIN, moment, fired):
@@ -72,9 +75,7 @@ def test_dst_day_fires_once(day: tuple[int, int, int]) -> None:
             seen.append((scope, mood, at))
         moment += timedelta(minutes=20)
     on_the_day = [
-        m
-        for _, m, at in seen
-        if datetime.fromisoformat(at).astimezone(BERLIN).date() == datetime(*day).date()
+        m for _, m, at in seen if datetime.fromisoformat(at).astimezone(BERLIN).date() == date(*day)
     ]
     for name in ("zen", "dawn", "morning", "daytime", "evening", "night"):
         assert on_the_day.count(name) == 1, name
@@ -96,13 +97,17 @@ def bad(**change: Any) -> list[dict[str, Any]]:
         bad(extra=1),
         [{"scope": "home", "at": "07:00"}],
         [*bad(), *bad(mood="zen")],
-        [{"scope": "home", "at": f"{h:02d}:{m:02d}", "mood": "zen"} for h in range(24) for m in range(5)],
+        [
+            {"scope": "home", "at": f"{h:02d}:{m:02d}", "mood": "zen"}
+            for h in range(24)
+            for m in range(5)
+        ],
         {"rules": []},
         ["x"],
     ],
 )
 def test_bad_rules(rules: Any) -> None:
-    with pytest.raises(Invalid):
+    with pytest.raises(InvalidError):
         check_rules(rules)
 
 
